@@ -190,7 +190,7 @@ The API is now live at `http://localhost:8000` — check `http://localhost:8000/
 | `FIREBASE_CREDENTIALS_PATH` | Path to your Firebase service-account JSON (only needed for Google Sign-In) |
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | Text chunking parameters |
 | `VECTOR_TOP_K` / `BM25_TOP_K` / `HYBRID_TOP_K` / `RRF_K` | Retrieval tuning parameters |
-
+```
 ## Frontend Deployment (Vercel)
 
 1. Push the `frontend/` folder to GitHub.
@@ -209,38 +209,11 @@ The API is now live at `http://localhost:8000` — check `http://localhost:8000/
    - In Firebase Console → Authentication → Settings → Authorized domains → add your Vercel domain (required for Google Sign-In to work).
 
 
-## API Reference
-
-All routes are prefixed as shown; `/chat/query` streams its response.
-
-### Auth (`/auth`)
-| Method | Route | Description |
-|---|---|---|
-| POST | `/auth/signup` | Create an account (email/password) |
-| POST | `/auth/login` | Log in, returns a JWT |
-| POST | `/auth/google` | Exchange a Firebase Google ID token for a session JWT |
-| GET | `/auth/me` | Current user info |
-| DELETE | `/auth/me` | Delete the current account |
-
-### Documents (`/documents`)
-| Method | Route | Description |
-|---|---|---|
-| POST | `/documents/upload` | Upload a PDF — parsed, chunked, embedded, and indexed (text + tables + images + charts) |
-
-### Chats (`/chats`)
-| Method | Route | Description |
-|---|---|---|
-| POST | `/chats` | Create a new chat |
-| GET | `/chats` | List the user's chats |
-| GET | `/chats/{chat_id}` | Get a chat with full message history |
-| DELETE | `/chats/{chat_id}` | Delete a chat |
 
 ### Query (`/chat`)
 | Method | Route | Description |
 |---|---|---|
 | POST | `/chat/query` | Ask a question in a chat — routes through the agent graph and streams a cited answer |
-
-All routes except `/auth/*` and `/health` require a bearer token from login.
 
 ## Deployment
 
@@ -248,12 +221,3 @@ This project is set up to run as two independently deployed pieces:
 
 - **Backend** → Render (or any host running a long-lived FastAPI process): `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - **Frontend** → Vercel 
-
-
-
-## Design Notes
-
-- **Embeddings run through the Gemini API, not a local model.** An earlier version used `sentence-transformers` (BGE models) locally, which pulls in `torch` — 300–500MB+ of RAM just from the import, before any model weights load. That's more headroom than small deploy targets (e.g. Render's 512MB tier) have to spare. Calling Gemini's `embed_content` instead keeps the whole service lightweight, at the cost of an API round-trip per embed call.
-- **Reduced-dimension embeddings are L2-normalized manually.** Gemini's embedding model supports Matryoshka-style output truncation via `output_dimensionality`, but doesn't auto-normalize truncated vectors — since cosine similarity (and pgvector's `<=>` operator) assumes unit vectors, `text_embeddings.py` normalizes after every call.
-- **Multimodal content shares the text pipeline.** Rather than a separate retrieval path for images/tables/charts, they're converted into `TextChunk` objects with a `content_type` tag (`"chart"`, `"table"`, etc.) and flow through the exact same embed → store → hybrid-search → cite pipeline as regular text.
-- **The agent graph is built per-request**, not once at import time — the retriever node needs a request-scoped DB session and user ID, so `build_graph(session, user_id)` is called fresh for each query rather than shared as a singleton.
