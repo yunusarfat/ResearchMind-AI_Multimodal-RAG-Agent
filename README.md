@@ -26,9 +26,7 @@ Documents aren't treated as flat text. A multimodal ingestion pipeline extracts 
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
-- [API Reference](#api-reference)
 - [Deployment](#deployment)
-- [Design Notes](#design-notes)
 
 ---
 
