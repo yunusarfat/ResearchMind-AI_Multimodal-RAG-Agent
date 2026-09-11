@@ -354,7 +354,7 @@ export default function HomePage() {
           </span>
           <div className="flex items-center gap-1 sm:gap-3">
             <a href="/login" className="btn-ghost text-sm font-medium">Log in</a>
-            <a href="/register" className="btn-primary text-sm py-2 px-5">Sign up</a>
+            {/* <a href="/register" className="btn-primary text-sm py-2 px-5">Sign up</a> */}
           </div>
         </div>
       </header>
